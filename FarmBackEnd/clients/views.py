@@ -15,8 +15,8 @@ def client_register(request):
         form = UserCreationForm(request.POST)
         if form.is_valid():
             user = form.save()
-            messages.success(request, 'Registration successful!')
-            return redirect('client_login')
+            login(request, user)
+            return redirect('client_dashboard')
     else:
         form = UserCreationForm()
     return render(request, 'register.html', {'form': form})
@@ -24,14 +24,14 @@ def client_register(request):
 
 def client_login(request):
     if request.method == 'POST':
-         email = request.POST.get('email')
+         username = request.POST.get('username')
          password = request.POST.get('password')
-         user = authenticate(request, email=email, password=password)
+         user = authenticate(request, username=username, password=password)
          if user is not None:
             login(request, user)
             return redirect('client_dashboard')
          else:
-            return render(request, 'login.html', {'error': 'Invalid email or password'})
+            return render(request, 'login.html', {'error': 'Invalid username or password'})
     return render(request, 'login.html')
 
 def client_dashboard(request):
@@ -49,7 +49,7 @@ def add_client(request):
         form = ClientForm(request.POST)
         if form.is_valid():
             form.save()
-            return redirect('dashboard.html')
+            return redirect('client_dashboard')
     else:
         form = ClientForm()
     return render(request, 'add_client.html', {'form' : form})
@@ -57,26 +57,24 @@ def add_client(request):
 
 
 def edit_client(request, client_id):
-    client = get_object_or_404(Client, client_id=client_id)
-    form = ClientForm(
-        request.POST if request.method == 'POST' else None,
-        instance=client,
-    )
-    if request.method == 'POST' and form.is_valid():
-        form.save()
-        return redirect('client_dashboard')
-
+    client = get_object_or_404(Client, pk=client_id)
+    if request.method == 'POST':
+        form = ClientForm(request.POST, instance=client)
+        if form.is_valid():
+            form.save()
+            return redirect('client_dashboard')
+    else:
+        form = ClientForm(instance=client)
     return render(request, 'edit_client.html', {'form' : form})
 
 
 def delete_client(request, client_id):
+    client = get_object_or_404(Client, pk=client_id)
     if request.method == 'POST':
-        form = ClientForm(request.POST)
-        if form.is_valid():
-            form.delete()
-            return redirect('dashboard.html')
-    else:
-        form = ClientForm()
+        client.delete()
+        return redirect('client_dashboard')
+
+    form = ClientForm(instance=client)
     return render(request, 'delete_client.html', {'form' : form})
 
 class ClientViewSet(viewsets.ModelViewSet):
@@ -112,6 +110,6 @@ def make_payment(request):
         messages.success(request, f'STK Push sent. Please complete the payment on your phone.')
 
         # Redirect to a success page or render a success message
-        return redirect('dashboard')
+        return redirect('client_dashboard')
 
     return render(request, 'make_payment.html')
