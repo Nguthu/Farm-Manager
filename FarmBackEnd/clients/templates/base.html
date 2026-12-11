@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Farm Manager{% endblock %}</title>
+    {% load bootstrap5 %}
+    {% bootstrap_css %}
+    {% bootstrap_javascript %}
+</head>
+<body>
+    <header>
+        <nav class="navbar navbar-expand-lg navbar-light bg-light justify-content-between">
+            <h1 class="display-4" >Farm Manager</h1>
+            <ul class="navbar-nav">
+                <li class="nav-item">
+                    <a class="nav-link bg-primary text-white me-2 rounded" href="{% url 'client_login' %}">Login</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link bg-secondary text-white me-2 rounded" href="{% url 'client_register' %}">Register</a>
+                </li>
+            </ul>
+        </nav>
+        
+    </header>
+
+    <main class = "container mt-4">
+        {% block content %}
+        {% endblock %}
+    </main>
+
+    <footer>
+        <p>&copy; 2023 Farm Manager. All rights reserved.</p>
+    </footer>
+</body>
+</html>
