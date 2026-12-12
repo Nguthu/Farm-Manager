@@ -86,7 +86,9 @@ function App() {
       setIsAuthenticated(true);
     } catch (error) {
       const message = error.response?.data?.error;
-      throw new Error(message || 'Unable to log in. Please try again.');
+      throw new Error(message || 'Unable to log in. Please try again.', {
+        cause: error,
+      });
     }
   };
 
@@ -100,6 +102,34 @@ function App() {
     } catch (error) {
       console.error('Error logging out:', error);
       alert('Unable to log out. Please try again.');
+    }
+  };
+
+  const handlePayClient = async (client) => {
+    const amountInput = window.prompt(
+      `Enter payment amount for ${client.name}:`,
+    );
+
+    if (amountInput === null) return;
+
+    const amount = Number(amountInput);
+
+    if (!Number.isFinite(amount) || amount <= 0) {
+      alert("Please enter a valid payment amount.");
+      return;
+    }
+
+    try {
+      const response = await api.post('make_payment/', {
+        client_id: client.client_id,
+        amount,
+      });
+
+      alert(response.data.detail);
+    } catch (error) {
+      const message = error.response?.data?.error;
+      console.error("Error initiating payment:", error);
+      alert(message || "Unable to initiate payment.");
     }
   };
 
@@ -223,6 +253,7 @@ function App() {
           onAddClick={handleShowForm}
           onEdit={handleEditClient}
           onDelete={handleDeleteClient}
+          onPay={handlePayClient}
           searchTerm={searchTerm}
           onSearchChange={setSearchTerm}
         />

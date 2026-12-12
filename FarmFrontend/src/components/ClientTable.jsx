@@ -3,6 +3,7 @@ function ClientTable({
   onAddClick,
   onEdit,
   onDelete,
+  onPay,
   searchTerm,
   onSearchChange,
 }) {
@@ -98,6 +99,21 @@ function ClientTable({
                         onClick={() => onDelete(client.client_id)}
                       >
                         <i className="bi bi-trash"></i>
+                      </button>
+
+                      <button
+                        className="btn btn-sm btn-success ms-1"
+                        onClick={() => onPay(client)}
+                        title={
+                          client.phone_number
+                            ? "Initiate M-Pesa payment"
+                            : "Client has no phone number"
+                        }
+                        aria-label={`Pay ${client.name}`}
+                        disabled={!client.phone_number}
+                      >
+                        <i className="bi bi-phone me-1"></i>
+                        Pay
                       </button>
                     </td>
                   </tr>

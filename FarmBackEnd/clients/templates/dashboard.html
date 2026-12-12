@@ -1,27 +1,50 @@
-{% extends 'base.html' %}
+{% load bootstrap5 %}
+{% bootstrap_css %}
+{% bootstrap_javascript %}
 
-{% block title %}Dashboard | Farm Manager{% endblock %}
+{% block title %}
+<nav class="navbar navbar-expand-lg navbar-light bg-light shadow-sm">
+    <div class="container-fluid">
+        <a class="navbar-brand" href="{% url 'client_dashboard' %}">Farm Dashboard</a>
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav" aria-controls="navbarNav" aria-expanded="false" aria-label="Toggle navigation">
+            <span class="navbar-toggler-icon"></span>
+        </button>
+        <div class="collapse navbar-collapse" id="navbarNav">
+            <ul class="navbar-nav ms-auto">
+                <li class="nav-item">
+                    <a href="{% url 'client_dashboard' %}" class="nav-link">
+                        Dashboard
+                    </a>
+                </li>
+
+                <li class="nav-item">
+                    <a href="#client-records" class="nav-link">
+                        Clients
+                    </a>
+                </li>
+
+                <li class="nav-item">
+                    <a class="nav-link text-danger" href="{% url 'client_logout' %}">Log out</a>
+                </li>
+            </ul>
+        </div>
+    </div>
+</nav>
+{% endblock %}
 
 {% block content %}
-<div class="row g-4">
-    <aside class="col-12 col-md-3 col-lg-2">
-        <div class="list-group shadow-sm">
-            <a href="{% url 'client_dashboard' %}" class="list-group-item list-group-item-action active" aria-current="page">
-                Dashboard
-            </a>
-            <a href="#client-records" class="list-group-item list-group-item-action">
-                Clients
-            </a>
-            <a href="{% url 'add_client' %}" class="list-group-item list-group-item-action">
-                Add a client
-            </a>
-            <a href="{% url 'client_logout' %}" class="list-group-item list-group-item-action text-danger">
-                Log out
-            </a>
-        </div>
-    </aside>
+<main class="container-fluid px-3 px-md-4 py-4 min-vh-100">
+    {% if messages %}
+        {% for message in messages %}
+            <div class="alert alert-{% if message.tags == 'error' %}danger{% else %}{{ message.tags }}{% endif %} alert-dismissible fade show" role="alert">
+                {{ message }}
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+        {% endfor %}
+    {% endif %}
 
-    <section class="col-12 col-md-9 col-lg-10">
+    <div class="row g-4 w-100 mx-0">
+        <section class="col-12 px-0">
         <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-3 mb-4">
             <div>
                 <h1 class="h2 mb-1">Farm dashboard</h1>
@@ -41,7 +64,7 @@
             </div>
         </div>
 
-        <div class="card border-0 shadow-sm" id="client-records">
+        <div class="card border-0 shadow-sm w-100" id="client-records">
             <div class="card-header bg-white border-0 pt-4 px-4">
                 <h2 class="h5 mb-1">Client records</h2>
                 <p class="small text-body-secondary mb-0">Contact information for your registered clients.</p>
@@ -74,13 +97,31 @@
                                         <td>{{ client.address|default:"-"|truncatechars:50 }}</td>
                                         <td class="pe-4 text-body-secondary">{{ client.created_at|date:"M j, Y" }}</td>
                                         <td class="pe-4">
-                                            <div class="d-flex gap-2">
+                                            <div class="d-flex flex-wrap gap-2">
                                                 <a href="{% url 'edit_client' client.client_id %}" class="btn btn-sm btn-outline-primary">
                                                     Edit
                                                 </a>
                                                 <form method="post" action="{% url 'delete_client' client.client_id %}" onsubmit="return confirm('Delete this client?');">
                                                     {% csrf_token %}
                                                     <button type="submit" class="btn btn-sm btn-outline-danger">Delete</button>
+                                                </form>
+
+                                                <form action="{% url 'make_payment' %}" method="post" class="d-flex gap-2">
+                                                    {% csrf_token %}
+                                                    <input type="hidden" name="client_id" value="{{ client.client_id }}">
+                                                    <input
+                                                        type="number"
+                                                        name="amount"
+                                                        class="form-control form-control-sm"
+                                                        min="1"
+                                                        step="1"
+                                                        placeholder="Amount"
+                                                        aria-label="Payment amount for {{ client.name }}"
+                                                        required
+                                                    >
+                                                    <button type="submit" class="btn btn-sm btn-success" {% if not client.phone_number %}disabled{% endif %}>
+                                                        Pay
+                                                    </button>
                                                 </form>
                                             </div>
                                         </td>
@@ -98,6 +139,7 @@
                 {% endif %}
             </div>
         </div>
-    </section>
-</div>
+        </section>
+    </div>
+</main>
 {% endblock %}

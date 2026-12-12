@@ -1,4 +1,5 @@
 import json
+from decimal import Decimal, InvalidOperation
 
 from django.shortcuts import get_object_or_404, redirect, render
 from django.contrib.auth import authenticate, login, logout
@@ -140,22 +141,122 @@ class ClientViewSet(viewsets.ModelViewSet):
 
 def make_payment(request):
     if request.method == 'POST':
-        client_name = request.POST.get('client_name')
-        phone_number = request.POST.get('phone_number')
-        amount = int(request.POST.get('amount'))
+        if not request.user.is_authenticated:
+            return JsonResponse({"error": "Authentication required"}, status=401)
+
+        if request.content_type == 'application/json':
+            try:
+                payment_data = json.loads(request.body)
+            except (json.JSONDecodeError, UnicodeDecodeError):
+                return JsonResponse({"error": "Invalid JSON body"}, status=400)
+
+            if not isinstance(payment_data, dict):
+                return JsonResponse({"error": "Invalid JSON body"}, status=400)
+
+            client_id = payment_data.get("client_id")
+            amount_value = payment_data.get("amount")
+
+            try:
+                client = Client.objects.get(pk=client_id)
+            except (Client.DoesNotExist, TypeError, ValueError):
+                return JsonResponse({"error": "Client not found"}, status=404)
+
+            if not client.phone_number:
+                return JsonResponse(
+                    {"error": "This client does not have a phone number"},
+                    status=400,
+                )
+
+            try:
+                amount = Decimal(str(amount_value))
+            except (InvalidOperation, TypeError, ValueError):
+                return JsonResponse({"error": "Invalid payment amount"}, status=400)
+
+            if (
+                not amount.is_finite()
+                or amount <= 0
+                or amount != amount.to_integral_value()
+            ):
+                return JsonResponse(
+                    {"error": "Payment amount must be a positive whole number"},
+                    status=400,
+                )
+
+            try:
+                response = MpesaClient().stk_push(
+                    client.phone_number,
+                    int(amount),
+                    "Farm Payment",
+                    "Payment for farm products",
+                    "https://darajambili.herokuapp.com/express-payment",
+                )
+            except Exception as error:
+                return JsonResponse(
+                    {"error": f"Daraja payment request failed: {error}"},
+                    status=502,
+                )
+
+            transaction_id = getattr(response, "checkout_request_id", None)
+            if not transaction_id:
+                return JsonResponse(
+                    {"error": "Daraja did not return a checkout request ID"},
+                    status=502,
+                )
+
+            Payment.objects.create(
+                client_name=client.name,
+                phone_number=client.phone_number,
+                amount=amount,
+                transaction_id=transaction_id,
+            )
+
+            return JsonResponse({
+                "detail": "Payment prompt sent successfully",
+                "transaction_id": transaction_id,
+            })
+
+        client_id = request.POST.get('client_id')
+        amount_value = request.POST.get('amount')
+
+        try:
+            client = Client.objects.get(pk=client_id)
+        except (Client.DoesNotExist, TypeError, ValueError):
+            messages.error(request, "Unable to find the selected client.")
+            return redirect('client_dashboard')
+
+        if not client.phone_number:
+            messages.error(request, "This client does not have a phone number.")
+            return redirect('client_dashboard')
+
+        try:
+            amount = Decimal(str(amount_value))
+        except (InvalidOperation, TypeError, ValueError):
+            messages.error(request, "Please enter a valid payment amount.")
+            return redirect('client_dashboard')
+
+        if (
+            not amount.is_finite()
+            or amount <= 0
+            or amount != amount.to_integral_value()
+        ):
+            messages.error(
+                request,
+                "Payment amount must be a positive whole number.",
+            )
+            return redirect('client_dashboard')
 
         # Create a new Payment object
         payment = Payment.objects.create(
-            client_name=client_name, 
-            phone_number=phone_number, 
-            amount=amount
+            client_name=client.name,
+            phone_number=client.phone_number,
+            amount=amount,
         )
         cl = MpesaClient()
         account_reference = "Farm Payment"
         transaction_desc = "Payment for farm products"
         callback_url = "https://darajambili.herokuapp.com/express-payment"
         response = cl.stk_push(
-            phone_number, amount, 
+            client.phone_number, int(amount),
             account_reference, 
             transaction_desc, 
             callback_url)
