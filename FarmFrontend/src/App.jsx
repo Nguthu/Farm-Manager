@@ -2,12 +2,40 @@ import { useState, useEffect } from 'react'
 import api from './services/api'
 import ClientForm from './components/ClientForm'
 import ClientTable from './components/ClientTable'
+import Navbar from './components/Navbar'
+import LoginForm from './components/LoginForm'
 
 function App() {
 
   const [clients, setClients] = useState([])
+  const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [authChecked, setAuthChecked] = useState(false);
   
   useEffect(() => {
+    let ignore = false;
+
+    api.get('auth/session/')
+      .then(response => {
+        if (!ignore) {
+          setIsAuthenticated(response.data.authenticated);
+          setAuthChecked(true);
+        }
+      })
+      .catch(error => {
+        console.error('Error checking login session:', error);
+        if (!ignore) {
+          setAuthChecked(true);
+        }
+      });
+
+    return () => {
+      ignore = true;
+    };
+  }, [])
+
+  useEffect(() => {
+    if (!isAuthenticated) return;
+
     api.get('clients/')
       .then(response => {
         setClients(response.data)
@@ -15,13 +43,24 @@ function App() {
       .catch(error => {
         console.error('Error fetching clients:', error)
       });
-  }, [])
+  }, [isAuthenticated])
 
   const [showForm, setShowForm] = useState(false);
 
   const [editingClient, setEditingClient] = useState(null);
 
   const [searchTerm, setSearchTerm] = useState('');
+
+  useEffect(() => {
+    if (!showForm) return;
+
+    const formElement = document.getElementById('client-form');
+
+    if (formElement) {
+      formElement.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      formElement.focus({ preventScroll: true });
+    }
+  }, [showForm, editingClient]);
 
   const handleShowForm = () => {
     setEditingClient(null);
@@ -40,21 +79,42 @@ function App() {
     setShowForm(true);
   };
 
+  const handleLogin = async (credentials) => {
+    try {
+      await api.get('auth/csrf/');
+      await api.post('auth/login/', credentials);
+      setIsAuthenticated(true);
+    } catch (error) {
+      const message = error.response?.data?.error;
+      throw new Error(message || 'Unable to log in. Please try again.');
+    }
+  };
+
+  const handleLogout = async () => {
+    try {
+      await api.post('auth/logout/');
+      setIsAuthenticated(false);
+      setClients([]);
+      setShowForm(false);
+      setEditingClient(null);
+    } catch (error) {
+      console.error('Error logging out:', error);
+      alert('Unable to log out. Please try again.');
+    }
+  };
+
 
 
   const handleSaveClient = async (clientData) => {
     try {
       if (editingClient) {
-        // UPDATE EXISTING CLIENT
         const response = await api.put(
-          `clients/${editingClient.id}/`,
+          `clients/${editingClient.client_id}/`,
           clientData,
         );
-
-        // Update React state
         setClients((previousClients) =>
           previousClients.map((client) =>
-            client.id === editingClient.id ? response.data : client,
+            client.client_id === editingClient.client_id ? response.data : client,
           ),
         );
 
@@ -95,7 +155,7 @@ function App() {
 
         // Update React state after successful deletion
         setClients((previousClients) =>
-          previousClients.filter((client) => client.id !== clientId),
+          previousClients.filter((client) => client.client_id !== clientId),
         );
 
         alert("Client deleted successfully!");
@@ -111,34 +171,62 @@ function App() {
 
   // Search and filter clients
   const filteredClients = clients.filter((client) => {
-    const search = searchTerm.toLowerCase();
+    const search = searchTerm.trim().toLowerCase();
 
     return (
       client.name.toLowerCase().includes(search) ||
       client.email.toLowerCase().includes(search) ||
-      client.contact_number.toLowerCase().includes(search) ||
-      client.client_id.toLowerCase().includes(search)
+      (client.phone_number ?? "").toLowerCase().includes(search) ||
+      String(client.client_id ?? "").toLowerCase().includes(search)
     );
   });
 
+  if (!authChecked) {
+    return (
+      <main className="container-fluid py-5 text-center">
+        <div className="spinner-border text-primary" role="status">
+          <span className="visually-hidden">Checking login...</span>
+        </div>
+      </main>
+    );
+  }
+
+  if (!isAuthenticated) {
+    return (
+      <>
+        <div id="top">
+          <Navbar isAuthenticated={false} />
+        </div>
+        <LoginForm onLogin={handleLogin} />
+      </>
+    );
+  }
+
   return (
     <>
-
-      {showForm && (
-        <ClientForm
-          key={editingClient ?.id || 'new-client'}initialData={editingClient}
-          onSave={handleSaveClient}
-          onClose={handleCloseForm}
+      <div id="top">
+        <Navbar
+          isAuthenticated={isAuthenticated}
+          onLogout={handleLogout}
         />
-      )}
-      <ClientTable
-        clients={filteredClients}
-        onAddClick={handleShowForm}
-        onEdit={handleEditClient}
-        onDelete={handleDeleteClient}
-        searchTerm={searchTerm}
-        onSearchChange={setSearchTerm}
-      />
+      </div>
+      <main className="container-fluid py-4 text-start">
+        {showForm && (
+          <ClientForm
+            key={editingClient ?.client_id || 'new-client'}initialData={editingClient}
+            onSaveClient={handleSaveClient}
+            onCancel={handleCloseForm}
+          />
+        )}
+        <ClientTable
+          clients={filteredClients}
+          onAddClick={handleShowForm}
+          onEdit={handleEditClient}
+          onDelete={handleDeleteClient}
+          searchTerm={searchTerm}
+          onSearchChange={setSearchTerm}
+        />
+      </main>
     </>
   );
 }

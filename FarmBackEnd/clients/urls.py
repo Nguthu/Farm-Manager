@@ -8,6 +8,10 @@ router.register(r'clients', views.ClientViewSet, basename='client')
 
 
 urlpatterns = [
+    path('auth/csrf/', views.auth_csrf, name='auth_csrf'),
+    path('auth/session/', views.auth_session, name='auth_session'),
+    path('auth/login/', views.auth_login, name='auth_login'),
+    path('auth/logout/', views.auth_logout, name='auth_logout'),
     path('login/', views.client_login, name='client_login'),
     path('register/', views.client_register, name='client_register'),
     path('dashboard/', views.client_dashboard, name='client_dashboard'),
