@@ -70,6 +70,41 @@ def auth_session(request):
 
 @csrf_protect
 @require_http_methods(["POST"])
+def auth_register(request):
+    try:
+        registration_data = json.loads(request.body)
+    except (json.JSONDecodeError, UnicodeDecodeError):
+        return JsonResponse({"error": "Invalid JSON body"}, status=400)
+
+    if not isinstance(registration_data, dict):
+        return JsonResponse({"error": "Invalid JSON body"}, status=400)
+
+    form = UserCreationForm(registration_data)
+    if not form.is_valid():
+        errors = form.errors.get_json_data()
+        first_error = next(
+            (
+                error["message"]
+                for field_errors in errors.values()
+                for error in field_errors
+            ),
+            "Registration details are invalid.",
+        )
+        return JsonResponse(
+            {"error": first_error, "errors": errors},
+            status=400,
+        )
+
+    user = form.save()
+    login(request, user)
+    return JsonResponse({
+        "authenticated": True,
+        "username": user.get_username(),
+    })
+
+
+@csrf_protect
+@require_http_methods(["POST"])
 def auth_login(request):
     try:
         credentials = json.loads(request.body)

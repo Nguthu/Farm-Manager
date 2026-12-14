@@ -10,6 +10,7 @@ router.register(r'clients', views.ClientViewSet, basename='client')
 urlpatterns = [
     path('auth/csrf/', views.auth_csrf, name='auth_csrf'),
     path('auth/session/', views.auth_session, name='auth_session'),
+    path('auth/register/', views.auth_register, name='auth_register'),
     path('auth/login/', views.auth_login, name='auth_login'),
     path('auth/logout/', views.auth_logout, name='auth_logout'),
     path('login/', views.client_login, name='client_login'),

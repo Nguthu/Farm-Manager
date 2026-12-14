@@ -1,6 +1,6 @@
 import { useState } from "react";
 
-function LoginForm({ onLogin }) {
+function LoginForm({ onLogin, onShowRegister }) {
   const [credentials, setCredentials] = useState({
     username: "",
     password: "",
@@ -87,6 +87,17 @@ function LoginForm({ onLogin }) {
                   {isSubmitting ? "Logging in..." : "Log in"}
                 </button>
               </form>
+
+              <p className="text-center mt-3 mb-0">
+                Need an account?{" "}
+                <button
+                  type="button"
+                  className="btn btn-link p-0 align-baseline"
+                  onClick={onShowRegister}
+                >
+                  Register
+                </button>
+              </p>
             </div>
           </div>
         </div>

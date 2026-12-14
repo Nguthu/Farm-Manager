@@ -1,4 +1,4 @@
-function Navbar({ isAuthenticated, onLogout }) {
+function Navbar({ isAuthenticated, username, onLogout }) {
   return (
     <nav className="navbar navbar-expand-lg navbar-dark bg-primary shadow-sm">
       <div className="container-fluid">
@@ -21,11 +21,26 @@ function Navbar({ isAuthenticated, onLogout }) {
         <div className="collapse navbar-collapse" id="farm-navbar">
           {isAuthenticated && (
             <ul className="navbar-nav ms-auto align-items-lg-center gap-lg-2">
-              <li className="nav-item">
-                <a className="nav-link active" aria-current="page" href="#clients">
+
+              <li className="nav-item text-white">
+                <a className="nav-link" aria-current="page" href="#clients">
                   Clients
                 </a>
               </li>
+
+              <li className="nav-item text-white">
+                <a className="nav-link" href="#payments">
+                  Payments
+                </a>
+              </li>
+
+              <li className="nav-item">
+                <span className="navbar-text text-white">
+                  <i className="bi bi-person-circle me-1"></i>
+                  {username}
+                </span>
+              </li>
+
               <li className="nav-item">
                 <button
                   type="button"

@@ -4,12 +4,18 @@ import ClientForm from './components/ClientForm'
 import ClientTable from './components/ClientTable'
 import Navbar from './components/Navbar'
 import LoginForm from './components/LoginForm'
+import RegisterForm from './components/RegisterForm'
+import Hero from './components/Hero'
+import Footer from './components/Footer'
+import PaymentForm from './components/Payments'
 
 function App() {
 
   const [clients, setClients] = useState([])
   const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [currentUsername, setCurrentUsername] = useState('');
   const [authChecked, setAuthChecked] = useState(false);
+  const [authMode, setAuthMode] = useState('login');
   
   useEffect(() => {
     let ignore = false;
@@ -18,6 +24,9 @@ function App() {
       .then(response => {
         if (!ignore) {
           setIsAuthenticated(response.data.authenticated);
+          setCurrentUsername(
+            response.data.authenticated ? response.data.username : '',
+          );
           setAuthChecked(true);
         }
       })
@@ -82,11 +91,26 @@ function App() {
   const handleLogin = async (credentials) => {
     try {
       await api.get('auth/csrf/');
-      await api.post('auth/login/', credentials);
+      const response = await api.post('auth/login/', credentials);
       setIsAuthenticated(true);
+      setCurrentUsername(response.data.username);
     } catch (error) {
       const message = error.response?.data?.error;
       throw new Error(message || 'Unable to log in. Please try again.', {
+        cause: error,
+      });
+    }
+  };
+
+  const handleRegister = async (registration) => {
+    try {
+      await api.get('auth/csrf/');
+      const response = await api.post('auth/register/', registration);
+      setIsAuthenticated(true);
+      setCurrentUsername(response.data.username);
+    } catch (error) {
+      const message = error.response?.data?.error;
+      throw new Error(message || 'Unable to register. Please try again.', {
         cause: error,
       });
     }
@@ -96,6 +120,7 @@ function App() {
     try {
       await api.post('auth/logout/');
       setIsAuthenticated(false);
+      setCurrentUsername('');
       setClients([]);
       setShowForm(false);
       setEditingClient(null);
@@ -227,7 +252,17 @@ function App() {
         <div id="top">
           <Navbar isAuthenticated={false} />
         </div>
-        <LoginForm onLogin={handleLogin} />
+        {authMode === 'login' ? (
+          <LoginForm
+            onLogin={handleLogin}
+            onShowRegister={() => setAuthMode('register')}
+          />
+        ) : (
+          <RegisterForm
+            onRegister={handleRegister}
+            onShowLogin={() => setAuthMode('login')}
+          />
+        )}
       </>
     );
   }
@@ -237,10 +272,12 @@ function App() {
       <div id="top">
         <Navbar
           isAuthenticated={isAuthenticated}
+          username={currentUsername}
           onLogout={handleLogout}
         />
       </div>
       <main className="container-fluid py-4 text-start">
+        <Hero />
         {showForm && (
           <ClientForm
             key={editingClient ?.client_id || 'new-client'}initialData={editingClient}
@@ -257,7 +294,9 @@ function App() {
           searchTerm={searchTerm}
           onSearchChange={setSearchTerm}
         />
+        <PaymentForm />
       </main>
+      <Footer />
     </>
   );
 }
