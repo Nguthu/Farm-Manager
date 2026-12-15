@@ -29,6 +29,12 @@ function Navbar({ isAuthenticated, username, onLogout }) {
               </li>
 
               <li className="nav-item text-white">
+                <a className="nav-link" href="#orders">
+                  Orders
+                </a>
+              </li>
+
+              <li className="nav-item text-white">
                 <a className="nav-link" href="#payments">
                   Payments
                 </a>

@@ -8,10 +8,15 @@ import RegisterForm from './components/RegisterForm'
 import Hero from './components/Hero'
 import Footer from './components/Footer'
 import PaymentForm from './components/Payments'
+import Orders from './components/Orders'
+import OrderForm from './components/OrderForm'
 
 function App() {
 
   const [clients, setClients] = useState([])
+  const [orders, setOrders] = useState([])
+  const [livestock, setLivestock] = useState([])
+  const [showOrderForm, setShowOrderForm] = useState(false)
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [currentUsername, setCurrentUsername] = useState('');
   const [authChecked, setAuthChecked] = useState(false);
@@ -51,6 +56,22 @@ function App() {
       })
       .catch(error => {
         console.error('Error fetching clients:', error)
+      });
+
+    api.get('orders/')
+      .then(response => {
+        setOrders(response.data)
+      })
+      .catch(error => {
+        console.error('Error fetching orders:', error)
+      });
+
+    api.get('livestock/')
+      .then(response => {
+        setLivestock(response.data)
+      })
+      .catch(error => {
+        console.error('Error fetching livestock:', error)
       });
   }, [isAuthenticated])
 
@@ -122,6 +143,9 @@ function App() {
       setIsAuthenticated(false);
       setCurrentUsername('');
       setClients([]);
+      setOrders([]);
+      setLivestock([]);
+      setShowOrderForm(false);
       setShowForm(false);
       setEditingClient(null);
     } catch (error) {
@@ -130,24 +154,11 @@ function App() {
     }
   };
 
-  const handlePayClient = async (client) => {
-    const amountInput = window.prompt(
-      `Enter payment amount for ${client.name}:`,
-    );
-
-    if (amountInput === null) return;
-
-    const amount = Number(amountInput);
-
-    if (!Number.isFinite(amount) || amount <= 0) {
-      alert("Please enter a valid payment amount.");
-      return;
-    }
-
+  const handlePayOrder = async (order) => {
     try {
       const response = await api.post('make_payment/', {
-        client_id: client.client_id,
-        amount,
+        client_id: order.client_name,
+        amount: order.total_amount,
       });
 
       alert(response.data.detail);
@@ -155,6 +166,20 @@ function App() {
       const message = error.response?.data?.error;
       console.error("Error initiating payment:", error);
       alert(message || "Unable to initiate payment.");
+    }
+  };
+
+  const handleSaveOrder = async (orderData) => {
+    try {
+      const response = await api.post('orders/', orderData);
+      setOrders((previousOrders) => [...previousOrders, response.data]);
+      setShowOrderForm(false);
+      alert("Order added successfully!");
+    } catch (error) {
+      const message = error.response?.data?.error;
+      console.error("Error adding order:", error);
+      alert(message || "Unable to add order.");
+      throw error;
     }
   };
 
@@ -290,10 +315,23 @@ function App() {
           onAddClick={handleShowForm}
           onEdit={handleEditClient}
           onDelete={handleDeleteClient}
-          onPay={handlePayClient}
           searchTerm={searchTerm}
           onSearchChange={setSearchTerm}
         />
+        <Orders
+          orders={orders}
+          clients={clients}
+          onPay={handlePayOrder}
+          onAddClick={() => setShowOrderForm(true)}
+        />
+        {showOrderForm && (
+          <OrderForm
+            clients={clients}
+            livestock={livestock}
+            onSave={handleSaveOrder}
+            onCancel={() => setShowOrderForm(false)}
+          />
+        )}
         <PaymentForm />
       </main>
       <Footer />

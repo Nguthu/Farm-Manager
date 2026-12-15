@@ -5,6 +5,8 @@ from rest_framework.routers import DefaultRouter
 
 router = DefaultRouter()
 router.register(r'clients', views.ClientViewSet, basename='client')
+router.register(r'livestock', views.LivestockViewSet, basename='livestock')
+router.register(r'orders', views.ClientOrderViewSet, basename='order')
 
 
 urlpatterns = [

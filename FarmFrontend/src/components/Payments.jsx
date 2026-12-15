@@ -1,7 +1,7 @@
 function Payments() {
   return (
     <div>
-        <div className="bg-primary text-white p-4 rounded" id="payments">
+        <div className="text-black p-4 rounded" id="payments">
             <h2>Payments</h2>
             <p>Manage your payment transactions here.</p>
         </div>

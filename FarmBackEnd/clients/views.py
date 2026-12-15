@@ -9,8 +9,12 @@ from django.http import JsonResponse
 from django.views.decorators.csrf import csrf_protect, ensure_csrf_cookie
 from django.views.decorators.http import require_http_methods
 from clients.forms import ClientForm
-from clients.models import Client, Payment
-from clients.serializers import ClientSerializer
+from clients.models import Client, ClientOrder, Livestock, Payment
+from clients.serializers import (
+    ClientOrderSerializer,
+    ClientSerializer,
+    LivestockSerializer,
+)
 from rest_framework import viewsets 
 from rest_framework.permissions import IsAuthenticated
 from django_daraja.mpesa.core import MpesaClient
@@ -171,6 +175,18 @@ def delete_client(request, client_id):
 class ClientViewSet(viewsets.ModelViewSet):
     queryset = Client.objects.all()
     serializer_class = ClientSerializer
+    permission_classes = [IsAuthenticated]
+
+
+class LivestockViewSet(viewsets.ReadOnlyModelViewSet):
+    queryset = Livestock.objects.filter(is_available=True)
+    serializer_class = LivestockSerializer
+    permission_classes = [IsAuthenticated]
+
+
+class ClientOrderViewSet(viewsets.ModelViewSet):
+    queryset = ClientOrder.objects.all().prefetch_related('livestock')
+    serializer_class = ClientOrderSerializer
     permission_classes = [IsAuthenticated]
 
 
